@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Beli $TCOM — Token Community</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0B3D2E,#071F18);color:#F5F1E6;min-height:100vh}
+  .wrap{max-width:480px;margin:0 auto;padding:16px 16px 32px}
+  header{text-align:center;padding:8px 0 12px}
+  header img{width:96px;height:96px;border-radius:50%;border:3px solid #D4AF37;object-fit:cover}
+  h1{font-size:24px;letter-spacing:2px;color:#F5D76E;margin-top:8px}
+  .sub{font-size:12px;opacity:.75;margin-top:2px}
+  .card{background:rgba(255,255,255,.06);border:1px solid rgba(245,215,110,.25);border-radius:16px;padding:14px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+  .row b{color:#F5D76E}
+  .bar{height:10px;background:rgba(255,255,255,.12);border-radius:99px;margin:8px 0 4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#D4AF37;border-radius:99px}
+  .pct{font-size:12px;opacity:.8;text-align:right}
+  .conn{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;background:#F5D76E;color:#1A1206;cursor:pointer}
+  .addr{font-size:12px;opacity:.8;text-align:center;margin-top:8px;word-break:break-all}
+  label{font-size:13px;color:#F5D76E;display:block;margin:4px 0 6px}
+  input{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(245,215,110,.4);color:#FFF;border-radius:12px;padding:14px;font-size:18px;outline:none}
+  .quick{display:flex;gap:8px;margin:10px 0}
+  .quick button{flex:1;border:1px solid rgba(245,215,110,.4);background:transparent;color:#F5D76E;border-radius:10px;padding:9px 0;font-weight:700;cursor:pointer}
+  .quote{font-size:15px;text-align:center;padding:10px 0}
+  .quote b{color:#F5D76E;font-size:19px}
+  .buy{width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;background:#2E7D32;color:#FFF;cursor:pointer;margin-top:6px}
+  .buy:disabled{background:#555;color:#AAA;cursor:default}
+  .status{font-size:13px;text-align:center;margin-top:10px;line-height:1.6;word-break:break-word}
+  .status a{color:#F5D76E}
+  .warn{font-size:12px;opacity:.75;line-height:1.6}
+  .warn b{color:#F5D76E}
+  .hint{font-size:12px;opacity:.8;line-height:1.6;margin-top:10px}
+  .copybtn{border:1px solid rgba(245,215,110,.4);background:transparent;color:#F5D76E;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+  .give{background:linear-gradient(135deg,#D4AF37,#B8860B);color:#1A1206;border-radius:16px;padding:12px;margin-bottom:12px;text-align:center;font-size:13px}
+  .give b{font-size:15px;display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="tcom-logo.png" alt="TCOM">
+    <h1>BELI $TCOM</h1>
+    <div class="sub">TOKEN COMMUNITY • Bonding curve four.meme • BNB Chain</div>
+  </header>
+
+  <div class="give"><b>🎁 GIVEAWAY: 1.000.000 $TCOM</b>TOP 100 HOLDERS • Snapshot 3 Jan 2027</div>
+
+  <div class="card">
+    <div class="row"><span>Harga / $TCOM</span><b id="price">…</b></div>
+    <div class="row"><span>Terkumpul (kurva)</span><b id="raised">…</b></div>
+    <div class="row"><span>Target kurva</span><b>17,8 BNB</b></div>
+    <div class="row"><span>Sisa di kurva</span><b id="left">…</b></div>
+    <div class="row"><span>Fee beli</span><b>1%</b></div>
+    <div class="bar"><i id="prog" style="width:0%"></i></div>
+    <div class="pct" id="pct">…</div>
+    <div class="row"><span style="opacity:.6;font-size:11px">Harga live dari kontrak four.meme (on-chain)</span><span style="opacity:.6;font-size:11px" id="upd"></span></div>
+  </div>
+
+  <div class="card">
+    <button class="conn" id="connBtn" onclick="connect()">🔗 Hubungkan Wallet</button>
+    <div class="addr" id="walletAddr"></div>
+    <div id="nowallet" class="hint" style="display:none">📱 <b>Buka halaman ini di dalam aplikasi wallet:</b> Binance Wallet → Browser → tempel link ini. Atau MetaMask → Browser. Wallet di browser HP biasa tidak bisa terhubung.</div>
+
+    <div style="margin-top:14px">
+      <label>Jumlah BNB yang dibelanjakan</label>
+      <input id="bnbIn" type="number" min="0" step="0.001" placeholder="0.01" inputmode="decimal">
+      <div class="quick">
+        <button onclick="setAmt(0.001)">0,001</button>
+        <button onclick="setAmt(0.005)">0,005</button>
+        <button onclick="setAmt(0.01)">0,01</button>
+        <button onclick="setAmt(0.05)">0,05</button>
+      </div>
+      <div class="quote" id="quoteBox">Kamu menerima: <b>—</b></div>
+      <div class="row" style="font-size:12px"><span>Minimal diterima (slippage 5%)</span><b id="minOut">—</b></div>
+      <button class="buy" id="buyBtn" onclick="buy()" disabled>🛒 BELI $TCOM</button>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <div class="card warn">
+    <b>Kontrak $TCOM (BSC):</b><br>
+    <span style="word-break:break-all;color:#F5D76E;font-size:12px">0x9f768bf5399679815ed0461f36cbce0133814444</span><br><br>
+    <button class="copybtn" onclick="copyCA()">📋 Salin Kontrak</button><br><br>
+    ⚠️ DYOR — bukan saran finansial. Harga bergerak mengikuti kurva: makin banyak yang beli, makin mahal. Beli dengan dana yang siap kamu tanggung risikonya. Transaksi tidak bisa dibatalkan setelah dikirim.
+  </div>
+</div>
+
+<script>
+const TCOM = '0x9f768bf5399679815ed0461f36cbce0133814444';
+const TM2 = '0x5c952063c7fc8610FFDB798152D69F0B9550762b';
+const HELPER3 = '0xF251F83e40a78868FcfA3FA4599Dad6494E46034';
+const BSC_RPCS = ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.binance.org', 'https://bsc-dataseed1.defibit.io'];
+const TM2_ABI = ['function buyTokenAMAP(address token, uint256 funds, uint256 minAmount) payable'];
+const H3_ABI = [
+  'function getTokenInfo(address token) view returns (uint256,address,address,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,bool)',
+  'function tryBuy(address token, uint256 amount, uint256 funds) view returns (address,uint256,uint256,uint256,uint256,uint256,uint256,uint256)'
+];
+// NOTE: getTokenInfo returns a flat 12-word tuple; we read it positionally:
+// [0]=version [1]=tokenManager [2]=quote [3]=price [4]=feeRate [7]=offersLeft [9]=funds [10]=maxFunds [11]=liquidityAdded
+// The ABI above declares the tuple by position; ethers decodes the flat words in order.
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+let readProvider = null, signer = null, userAddr = null, quoteOut = null, lastFunds = null;
+
+async function getReadProvider() {
+  if (readProvider) return readProvider;
+  for (const url of BSC_RPCS) {
+    try {
+      const p = new ethers.providers.JsonRpcProvider(url, 56);
+      await p.getBlockNumber();
+      readProvider = p; return p;
+    } catch (e) { /* try next */ }
+  }
+  throw new Error('RPC tidak bisa dijangkau');
+}
+function fmt(n, d) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: d == null ? 2 : d }); }
+
+async function refreshStats() {
+  try {
+    const p = await getReadProvider();
+    const h3 = new ethers.Contract(HELPER3, H3_ABI, p);
+    const info = await h3.getTokenInfo(TCOM);
+    const price = info[3]; // wei per token
+    const offers = info[7], funds = info[9], maxF = info[10];
+    document.getElementById('price').textContent = (Number(ethers.utils.formatUnits(price, 18)) * 1).toExponential(2).replace('e', ' ×10^') + ' BNB';
+    document.getElementById('raised').textContent = fmt(ethers.utils.formatEther(funds), 4) + ' BNB';
+    document.getElementById('left').textContent = fmt(ethers.utils.formatUnits(offers, 18), 0) + ' TCOM';
+    const pct = Number(funds.mul(10000).div(maxF)) / 100;
+    document.getElementById('prog').style.width = Math.min(pct, 100) + '%';
+    document.getElementById('pct').textContent = pct.toFixed(2) + '% dari target kurva';
+    document.getElementById('upd').textContent = 'update ' + new Date().toLocaleTimeString('id-ID');
+  } catch (e) {
+    document.getElementById('price').textContent = 'gagal memuat';
+  }
+}
+
+let quoteTimer = null;
+function setAmt(v) { document.getElementById('bnbIn').value = v; onAmt(); }
+function onAmt() {
+  clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(updateQuote, 350);
+}
+async function updateQuote() {
+  const v = document.getElementById('bnbIn').value;
+  const box = document.getElementById('quoteBox');
+  quoteOut = null; lastFunds = null;
+  document.getElementById('minOut').textContent = '—';
+  document.getElementById('buyBtn').disabled = true;
+  if (!v || Number(v) <= 0) { box.innerHTML = 'Kamu menerima: <b>—</b>'; return; }
+  box.innerHTML = 'Kamu menerima: <b>menghitung…</b>';
+  try {
+    const p = await getReadProvider();
+    const h3 = new ethers.Contract(HELPER3, H3_ABI, p);
+    const funds = ethers.utils.parseEther(String(v));
+    const r = await h3.tryBuy(TCOM, 0, funds);
+    const out = r[2];
+    quoteOut = out; lastFunds = funds;
+    box.innerHTML = 'Kamu menerima: <b>~' + fmt(ethers.utils.formatUnits(out, 18), 0) + ' $TCOM</b>';
+    const min = out.mul(95).div(100);
+    document.getElementById('minOut').textContent = '~' + fmt(ethers.utils.formatUnits(min, 18), 0) + ' TCOM';
+    if (userAddr) document.getElementById('buyBtn').disabled = false;
+  } catch (e) {
+    box.innerHTML = 'Kamu menerima: <b>gagal hitung — coba lagi</b>';
+  }
+}
+
+async function connect() {
+  const status = document.getElementById('status');
+  if (!window.ethereum) {
+    document.getElementById('nowallet').style.display = 'block';
+    status.innerHTML = 'Wallet tidak ditemukan di browser ini. Ikuti petunjuk di atas.';
+    return;
+  }
+  try {
+    const provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+    await provider.send('eth_requestAccounts', []);
+    const net = await provider.getNetwork();
+    if (net.chainId !== 56) {
+      try {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
+      } catch (e) {
+        status.innerHTML = 'Pindah ke jaringan <b>BNB Chain (56)</b> di wallet kamu, lalu hubungkan lagi.';
+        return;
+      }
+    }
+    signer = provider.getSigner();
+    userAddr = await signer.getAddress();
+    document.getElementById('connBtn').textContent = '✅ Wallet Terhubung';
+    document.getElementById('walletAddr').textContent = userAddr;
+    if (tg) tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
+    if (quoteOut) document.getElementById('buyBtn').disabled = false;
+    status.innerHTML = '';
+  } catch (e) {
+    status.innerHTML = 'Koneksi dibatalkan atau gagal. Coba lagi.';
+  }
+}
+
+async function buy() {
+  const status = document.getElementById('status');
+  const btn = document.getElementById('buyBtn');
+  if (!signer || !quoteOut || !lastFunds) { status.innerHTML = 'Hubungkan wallet dan isi jumlah BNB dulu.'; return; }
+  btn.disabled = true;
+  status.innerHTML = 'Menyiapkan transaksi…';
+  try {
+    const minAmount = quoteOut.mul(95).div(100);
+    const tm2 = new ethers.Contract(TM2, TM2_ABI, signer);
+    const tx = await tm2.buyTokenAMAP(TCOM, lastFunds, minAmount, { value: lastFunds });
+    status.innerHTML = '⏳ Transaksi dikirim…<br>Hash: <a href="https://bscscan.com/tx/' + tx.hash + '" target="_blank">' + tx.hash.slice(0, 18) + '…</a>';
+    const rc = await tx.wait();
+    if (rc.status === 1) {
+      status.innerHTML = '✅ <b>BERHASIL!</b> $TCOM sudah masuk ke wallet kamu.<br><a href="https://bscscan.com/tx/' + tx.hash + '" target="_blank">Lihat di BscScan</a>';
+      if (tg) tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
+    } else {
+      status.innerHTML = '❌ Transaksi gagal di chain. Cek BscScan untuk detailnya.';
+    }
+    refreshStats();
+  } catch (e) {
+    const m = (e && e.message) || '';
+    if (m.includes('user rejected') || m.includes('User denied')) status.innerHTML = 'Dibatalkan di wallet.';
+    else status.innerHTML = 'Gagal: ' + m.slice(0, 160);
+  }
+  btn.disabled = false;
+}
+function copyCA() {
+  if (navigator.clipboard) navigator.clipboard.writeText(TCOM);
+  if (tg) tg.showAlert('Kontrak disalin!');
+}
+document.getElementById('bnbIn').addEventListener('input', onAmt);
+refreshStats();
+setInterval(refreshStats, 30000);
+</script>
+</body>
+</html>
